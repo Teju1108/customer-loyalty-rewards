@@ -1,0 +1,1 @@
+<aside class="side"><a href="dashboard.php">Dashboard</a><a href="redeem_code.php">Enter Code</a><a href="rewards.php">Rewards</a><a href="history.php">History</a><a href="profile.php">Profile</a></aside>

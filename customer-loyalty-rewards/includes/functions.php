@@ -1,0 +1,13 @@
+<?php
+require_once __DIR__.'/../config/database.php';
+function h($s){return htmlspecialchars((string)$s,ENT_QUOTES,'UTF-8');}
+function csrf(){if(empty($_SESSION['csrf']))$_SESSION['csrf']=bin2hex(random_bytes(32));return $_SESSION['csrf'];}
+function check_csrf(){if($_SERVER['REQUEST_METHOD']==='POST' && !hash_equals($_SESSION['csrf']??'',$_POST['csrf']??'')){http_response_code(403);exit('Invalid security token. Refresh and retry.');}}
+function flash($msg,$type='success'){$_SESSION['flash']=['msg'=>$msg,'type'=>$type];}
+function show_flash(){if(isset($_SESSION['flash'])){ $f=$_SESSION['flash'];echo '<div class="alert alert-'.h($f['type']).'">'.h($f['msg']).'</div>';unset($_SESSION['flash']);}}
+function customer_required(){if(empty($_SESSION['customer_id'])){header('Location: '.app_url('auth/login.php'));exit;}}
+function admin_required(){if(empty($_SESSION['admin_id'])){header('Location: '.app_url('auth/admin_login.php'));exit;}}
+function points_balance($id){global $pdo;$q=$pdo->prepare('SELECT COALESCE(SUM(points),0) FROM points_transactions WHERE user_id=?');$q->execute([$id]);return (int)$q->fetchColumn();}
+function page_start($title='Loyalty Rewards',$admin=false){echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.h($title).'</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet"><link href="'.app_url('assets/css/style.css').'" rel="stylesheet"></head><body>';if($admin)echo '<nav class="navbar navbar-dark bg-navy px-3"><a class="navbar-brand" href="'.app_url('admin/dashboard.php').'">Reward Admin</a><a class="btn btn-outline-light btn-sm" href="'.app_url('auth/logout.php').'">Logout</a></nav>';else echo '<nav class="navbar navbar-dark bg-navy px-3"><a class="navbar-brand" href="'.app_url('customer/dashboard.php').'">Reward<span class="green">Hub</span></a><div><a class="nav-link text-white d-inline" href="'.app_url('customer/rewards.php').'">Rewards</a> <a class="nav-link text-white d-inline" href="'.app_url('auth/logout.php').'">Logout</a></div></nav><main class="container py-4">';show_flash();}
+function page_end($admin=false){if(!$admin)echo '</main>';echo '<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="'.app_url('assets/js/script.js').'" defer></script></body></html>';}
+function log_fraud($user,$code,$reason){global $pdo;$q=$pdo->prepare('INSERT INTO fraud_logs(user_id,attempted_code,reason,ip_address) VALUES(?,?,?,?)');$q->execute([$user,$code,$reason,$_SERVER['REMOTE_ADDR']??'']);}
